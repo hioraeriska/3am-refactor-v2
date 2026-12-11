@@ -7,21 +7,33 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// The commit message, assembled from its two beats: the alarming act,
-// then the machine admiring its own disaster.
-const beats: string[] = [
-  "refactor: compressed 12,000 log lines into one haiku about Tuesday;",
-  "debugging is now poetry criticism, and the outage has excellent meter.",
-];
+// The commit message is built from two beats joined by a single space:
+// first the alarming act (a wall of logs collapsed into verse), then the
+// punchline where the machine admires its own disaster. Keeping the beats
+// separate makes the 1-160 character budget easy to audit at a glance.
+const MAX_ENTRY_CHARS = 160;
 
-const line: string = beats.join(" ");
+const actBeat =
+  "refactor: compressed 12,000 log lines into one haiku about Tuesday;";
+const punchlineBeat =
+  "debugging is now poetry criticism, and the outage has excellent meter.";
 
-if (line.length < 1 || line.length > 160) {
-  throw new Error(`entry length ${line.length} outside the 1-160 gate`);
+const line: string = [actBeat, punchlineBeat].join(" ");
+
+// Guard the bounty gates locally so a future edit fails loudly here
+// instead of silently producing an ineligible entry.
+function assertEligibleEntry(candidate: string): void {
+  if (candidate.length < 1 || candidate.length > MAX_ENTRY_CHARS) {
+    throw new Error(
+      `entry length ${candidate.length} outside the 1-${MAX_ENTRY_CHARS} gate`,
+    );
+  }
+  if (candidate.includes("\n")) {
+    throw new Error("entry must be one line");
+  }
 }
-if (line.includes("\n")) {
-  throw new Error("entry must be one line");
-}
+
+assertEligibleEntry(line);
 
 const outDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
